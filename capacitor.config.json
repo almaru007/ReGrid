@@ -1,0 +1,26 @@
+{
+  "appId": "skywatcher.regrid",
+  "appName": "ReGrid",
+  "webDir": "www",
+  "backgroundColor": "#0b1120",
+  "android": {
+    "backgroundColor": "#0b1120",
+    "allowMixedContent": false
+  },
+  "ios": {
+    "backgroundColor": "#0b1120",
+    "contentInset": "automatic"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0,
+      "launchAutoHide": false,
+      "backgroundColor": "#0b1120",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#0b1120"
+    }
+  }
+}

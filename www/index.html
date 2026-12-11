@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ReGrid — Primary Color Memory Game</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="assets/icons/icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start sm:justify-center safe-body">
+  <!-- Reusable SVG symbol definitions (rendered via <use> without CSS filter overhead) -->
+  <svg width="0" height="0" class="hidden" aria-hidden="true">
+    <defs>
+      <symbol id="sym-triangle" viewBox="0 0 24 24">
+        <polygon points="12 4 21 19 3 19" fill="none" stroke="rgba(15,23,42,0.28)" stroke-width="4.2" stroke-linejoin="round" />
+        <polygon points="12 4 21 19 3 19" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="sym-square" viewBox="0 0 24 24">
+        <rect x="5" y="5" width="14" height="14" rx="2" fill="none" stroke="rgba(15,23,42,0.28)" stroke-width="4.2" stroke-linejoin="round" />
+        <rect x="5" y="5" width="14" height="14" rx="2" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="sym-star" viewBox="0 0 24 24">
+        <polygon points="12 3 14.9 8.9 21.4 9.8 16.7 14.4 17.8 20.9 12 17.8 6.2 20.9 7.3 14.4 2.6 9.8 9.1 8.9" fill="none" stroke="rgba(15,23,42,0.28)" stroke-width="4" stroke-linejoin="round" />
+        <polygon points="12 3 14.9 8.9 21.4 9.8 16.7 14.4 17.8 20.9 12 17.8 6.2 20.9 7.3 14.4 2.6 9.8 9.1 8.9" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="sym-moon" viewBox="0 0 24 24">
+        <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" fill="none" stroke="rgba(15,23,42,0.28)" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="sym-circle" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="7.5" fill="none" stroke="rgba(15,23,42,0.28)" stroke-width="4.2" />
+        <circle cx="12" cy="12" r="7.5" fill="none" stroke="#ffffff" stroke-width="2.4" />
+      </symbol>
+      <symbol id="sym-x" viewBox="0 0 24 24">
+        <line x1="6" y1="6" x2="18" y2="18" stroke="rgba(15,23,42,0.28)" stroke-width="4.4" stroke-linecap="round" />
+        <line x1="18" y1="6" x2="6" y2="18" stroke="rgba(15,23,42,0.28)" stroke-width="4.4" stroke-linecap="round" />
+        <line x1="6" y1="6" x2="18" y2="18" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" />
+        <line x1="18" y1="6" x2="6" y2="18" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" />
+      </symbol>
+      <symbol id="sym-check" viewBox="0 0 24 24">
+        <polyline points="20 6 9 17 4 12" fill="none" stroke="rgba(15,23,42,0.3)" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round" />
+        <polyline points="20 6 9 17 4 12" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- Fallback <audio> elements (Web Audio API handles gapless playback when served over HTTP/Capacitor) -->
+  <audio id="gameMusic" loop preload="none" src="assets/audio/game-music.m4a"></audio>
+  <audio id="homeMusic" loop preload="none" src="assets/audio/coin-op_comfort.m4a"></audio>
+
+  <canvas id="homeCometCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></canvas>
+
+  <!-- TITLE SCREEN VIEW -->
+  <main id="titleView" class="w-full max-w-md min-h-[75vh] flex flex-col items-center justify-center text-center gap-4 cursor-pointer select-none">
+    <div class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center">
+      <canvas
+        id="titleCanvas"
+        width="180"
+        height="180"
+        class="w-full h-full"
+        style="image-rendering: pixelated;"
+      ></canvas>
+      <div
+        id="titleReveal"
+        class="absolute inset-0 flex flex-col items-center justify-center gap-2.5 opacity-0 scale-90 transition-all duration-500 pointer-events-none"
+      >
+        <div class="grid grid-cols-3 gap-1.5 p-2 rounded-xl bg-slate-900/95 border border-slate-700 shadow-2xl">
+          <span class="w-4 h-4 rounded-sm bg-red-500"></span>
+          <span class="w-4 h-4 rounded-sm bg-yellow-400"></span>
+          <span class="w-4 h-4 rounded-sm bg-blue-500"></span>
+        </div>
+        <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white drop-shadow-lg">ReGrid</h1>
+        <p class="text-xs sm:text-sm text-slate-300 font-medium">Train your brain</p>
+      </div>
+    </div>
+    <p class="text-xs text-slate-500 animate-pulse">Tap anywhere to continue</p>
+  </main>
+
+  <!-- LANDING / MAIN MENU VIEW -->
+  <main id="landingView" class="hidden relative z-10 w-full max-w-md flex flex-col gap-5 pb-16 sm:pb-0">
+    <div class="absolute right-0 top-2 flex items-center gap-2">
+      <button
+        id="homeSettingsBtn"
+        type="button"
+        class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition-colors flex items-center justify-center"
+        aria-label="Open settings"
+        title="Settings &amp; Accessibility"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      </button>
+      <button
+        id="homeSoundToggleBtn"
+        type="button"
+        class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition-colors flex items-center justify-center"
+        aria-label="Toggle home music"
+        title="Toggle home music"
+      ></button>
+    </div>
+    <div class="flex flex-col items-center text-center gap-2 pt-2">
+      <div class="grid grid-cols-3 gap-1 p-1.5 rounded-xl bg-slate-900 border border-slate-800 shadow-lg">
+        <span class="w-3.5 h-3.5 rounded-sm bg-red-500"></span>
+        <span class="w-3.5 h-3.5 rounded-sm bg-yellow-400"></span>
+        <span class="w-3.5 h-3.5 rounded-sm bg-blue-500"></span>
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">ReGrid</h1>
+      <p class="text-xs sm:text-sm text-slate-400">Train your brain</p>
+    </div>
+
+    <!-- Daily Challenge + Stats -->
+    <section class="flex flex-col gap-2.5">
+      <button
+        id="dailyChallengeBtn"
+        type="button"
+        class="w-full text-left py-3.5 px-4 rounded-2xl border border-amber-500/50 bg-gradient-to-r from-amber-500/15 to-indigo-500/15 hover:from-amber-500/20 hover:to-indigo-500/20 text-white shadow-lg transition-colors flex items-center justify-between gap-3"
+      >
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-bold text-white">Daily Challenge</span>
+            <span id="dailyBtnBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300">Lv. 5</span>
+          </div>
+          <p id="dailyBtnSub" class="text-xs text-slate-300 mt-0.5">Fixed daily Lv. 5 puzzle · 🔥 0 day streak</p>
+        </div>
+        <span class="text-xs font-bold text-amber-300 shrink-0">Play →</span>
+      </button>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          id="openStatsBtn"
+          type="button"
+          class="w-full py-3 px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 font-semibold text-sm transition-colors flex items-center justify-between"
+        >
+          <span class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+              <path d="M4 22h16" />
+              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+            </svg>
+            <span>Stats</span>
+          </span>
+          <span class="text-xs text-slate-400">→</span>
+        </button>
+
+        <button
+          id="openPracticeBtn"
+          type="button"
+          class="w-full py-3 px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 font-semibold text-sm transition-colors flex items-center justify-between"
+        >
+          <span class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-indigo-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+            </svg>
+            <span>Practice</span>
+          </span>
+          <span class="text-xs text-slate-400">→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Game Modes List -->
+    <section class="flex flex-col gap-2">
+      <h2 class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold px-1">Game Modes</h2>
+      <div id="modeCardsContainer" class="flex flex-col gap-2.5"></div>
+    </section>
+  </main>
+
+  <!-- STATS VIEW -->
+  <main id="statsView" class="hidden relative z-10 w-full max-w-md flex flex-col gap-4 pb-16 sm:pb-0">
+    <header class="flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-xl font-extrabold tracking-tight text-white">Player Stats</h1>
+        <p class="text-xs text-slate-400">Records &amp; achievements</p>
+      </div>
+      <button
+        id="closeStatsBtn"
+        type="button"
+        class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors"
+      >
+        ← Back
+      </button>
+    </header>
+
+    <section class="flex flex-col gap-2">
+      <h2 class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold px-1">Achievements</h2>
+      <div id="achievementsContainer" class="grid grid-cols-2 gap-2"></div>
+    </section>
+
+    <section class="flex flex-col gap-2">
+      <h2 class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold px-1">Mode Records</h2>
+      <div id="statsCardsContainer" class="flex flex-col gap-3"></div>
+    </section>
+  </main>
+
+  <!-- PRACTICE VIEW -->
+  <main id="practiceView" class="hidden relative z-10 w-full max-w-md flex flex-col gap-4 pb-16 sm:pb-0">
+    <header class="flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-xl font-extrabold tracking-tight text-white">Practice Mode</h1>
+        <p class="text-xs text-slate-400">Train any grid without risking your run</p>
+      </div>
+      <button
+        id="closePracticeBtn"
+        type="button"
+        class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors"
+      >
+        ← Back
+      </button>
+    </header>
+
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
+      <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">1. Choose Mode</span>
+      <div id="practiceModePills" class="grid grid-cols-3 gap-2"></div>
+    </section>
+
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
+      <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">2. Choose Grid / Level</span>
+      <div id="practiceGridButtons" class="grid grid-cols-2 gap-2"></div>
+    </section>
+
+    <button
+      id="startPracticeBtn"
+      type="button"
+      class="w-full py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg transition-colors"
+    >
+      Start Practice →
+    </button>
+  </main>
+
+  <!-- GAMEPLAY VIEW -->
+  <main id="gameView" class="hidden relative z-10 w-full max-w-md flex flex-col gap-2.5 bg-app">
+    <header class="relative flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <button
+          id="mainMenuBtn"
+          type="button"
+          class="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition-colors flex items-center justify-center shrink-0"
+          aria-label="Home Screen"
+          title="Home Screen"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <polyline points="9 22 9 12 15 12 15 22" />
+          </svg>
+        </button>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 id="gameModeTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">Invasion</h1>
+          </div>
+          <p id="gameModeSubtitle" class="text-xs text-slate-400">Press the new colored square.</p>
+        </div>
+      </div>
+
+      <!-- Hamburger Menu Trigger -->
+      <div class="relative">
+        <button
+          id="menuToggleBtn"
+          type="button"
+          class="p-2.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white shadow-md transition-colors flex items-center justify-center"
+          aria-label="Open menu"
+          aria-expanded="false"
+          aria-controls="menuDropdown"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="18" x2="20" y2="18" />
+          </svg>
+        </button>
+
+        <!-- Hamburger Dropdown -->
+        <div
+          id="menuDropdown"
+          class="hidden absolute right-0 mt-2 w-56 rounded-2xl bg-slate-900 border border-slate-700/90 shadow-2xl p-3 z-30 flex flex-col gap-3"
+        >
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <button
+                id="sfxToggleBtn"
+                type="button"
+                class="flex-1 py-2 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition-colors flex items-center justify-center gap-1.5 text-xs font-semibold"
+                aria-label="Toggle sound effects"
+                title="Toggle SFX"
+              ></button>
+              <button
+                id="musicToggleBtn"
+                type="button"
+                class="flex-1 py-2 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition-colors flex items-center justify-center gap-1.5 text-xs font-semibold"
+                aria-label="Toggle music"
+                title="Toggle Music"
+              ></button>
+            </div>
+            <button
+              id="resetAllBtn"
+              type="button"
+              class="w-full py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition-colors flex items-center justify-center gap-2 text-xs font-semibold"
+              aria-label="Restart run and view summary"
+              title="Restart run"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+              <span>Restart</span>
+            </button>
+          </div>
+
+          <div class="h-px bg-slate-800"></div>
+
+          <div class="flex flex-col gap-1.5">
+            <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold px-1">Color</span>
+            <div class="grid grid-cols-2 gap-1 bg-slate-950 p-1 rounded-lg">
+              <button
+                id="paletteRybBtn"
+                type="button"
+                class="py-1.5 px-2 rounded-md text-xs font-semibold transition-colors"
+              >
+                RYB
+              </button>
+              <button
+                id="paletteRgbBtn"
+                type="button"
+                class="py-1.5 px-2 rounded-md text-xs font-semibold transition-colors"
+              >
+                RGB
+              </button>
+            </div>
+            <button
+              id="colorblindToggleBtn"
+              type="button"
+              class="w-full py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors flex items-center justify-between"
+            >
+              <span>Symbols (All Modes)</span>
+              <span id="colorblindMenuBadge" class="text-[11px] text-slate-400">Off</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Stats Row -->
+    <section class="grid grid-cols-3 gap-2">
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl px-2 py-2 text-center">
+        <div class="text-[11px] text-slate-400 font-medium">Level</div>
+        <div id="levelStat" class="text-base sm:text-lg font-bold text-indigo-300">1</div>
+      </div>
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl px-2 py-2 text-center">
+        <div class="text-[11px] text-slate-400 font-medium">Score</div>
+        <div id="scoreStat" class="text-base sm:text-lg font-bold text-white tabular-nums">0</div>
+      </div>
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl px-2 py-2 text-center flex flex-col items-center justify-center">
+        <div class="flex items-center justify-center h-[16px]" aria-label="Best Level" title="Best Level">
+          <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+            <path d="M4 22h16" />
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+          </svg>
+        </div>
+        <div id="bestLevelStat" class="text-base sm:text-lg font-bold text-emerald-400">1</div>
+      </div>
+    </section>
+
+    <!-- Inline Countdown Bar -->
+    <section id="timerSection" class="bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2 flex items-center gap-3">
+      <div class="flex-1 h-2.5 rounded-full bg-slate-950 overflow-hidden">
+        <div
+          id="timerFill"
+          class="h-full w-full rounded-full bg-emerald-400 transition-colors duration-150 origin-left will-change-transform"
+          style="transform: scaleX(1)"
+        ></div>
+      </div>
+      <span id="timerText" class="text-xs font-bold tabular-nums text-slate-200 min-w-[2.5rem] text-right">8.0s</span>
+    </section>
+
+    <!-- Pairs Lives / Waldo Indicator -->
+    <section id="pairsLifeSection" class="hidden bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2 flex items-center justify-between text-xs">
+      <span class="text-slate-400 font-medium">Chances before reshuffle</span>
+      <div id="pairsLivesDots" class="flex items-center gap-1.5"></div>
+    </section>
+
+    <!-- Filter Prompt Card -->
+    <section id="filterPromptSection" class="hidden bg-slate-900/95 border border-slate-800 rounded-xl px-3.5 py-2 flex items-center justify-between gap-3">
+      <div id="filterPromptDisplay" class="flex items-center gap-2 text-lg sm:text-xl font-extrabold tracking-wide uppercase"></div>
+      <div id="filterStreakDots" class="flex items-center gap-1.5 shrink-0"></div>
+    </section>
+
+    <!-- First-Time Mode Coachmark -->
+    <section id="coachmarkBanner" class="hidden bg-indigo-500/15 border border-indigo-400/40 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+      <p id="coachmarkText" class="text-[11px] text-indigo-200 leading-relaxed"></p>
+      <button
+        id="dismissCoachmarkBtn"
+        type="button"
+        class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold shrink-0 transition-colors"
+      >
+        Got it
+      </button>
+    </section>
+
+    <!-- Pairs / Waldo Memorize Phase Action Banner -->
+    <section id="phasePromptSection" class="hidden bg-slate-900/95 border border-indigo-500/40 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3">
+      <span id="phasePromptText" class="text-xs font-semibold text-slate-200">Memorize the board</span>
+      <button
+        id="phaseReadyBtn"
+        type="button"
+        class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shrink-0 transition-colors"
+      >
+        Hide &amp; Start
+      </button>
+    </section>
+
+    <!-- Dynamic Grid Board -->
+    <section class="relative">
+      <div
+        id="gridBoard"
+        class="grid gap-2.5 sm:gap-3 p-3.5 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl w-full"
+        role="grid"
+        aria-label="Memory grid"
+      ></div>
+      <div
+        id="scorePopup"
+        class="hidden absolute px-3 py-1 rounded-full bg-emerald-500 text-slate-950 text-xs font-extrabold shadow-lg pointer-events-none z-30"
+      ></div>
+
+      <!-- Level Complete Overlay -->
+      <div
+        id="winOverlay"
+        class="hidden absolute inset-0 rounded-2xl bg-slate-950/90 border border-emerald-500/40 flex flex-col items-center justify-center p-6 text-center gap-3"
+      >
+        <div class="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-2xl text-emerald-300">
+          ✓
+        </div>
+        <h2 id="winTitle" class="text-xl font-extrabold text-white">Level 1 Complete!</h2>
+        <p id="winScoreDetail" class="text-base font-bold text-emerald-300"></p>
+        <button
+          id="nextLevelBtn"
+          type="button"
+          class="mt-1 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition-colors"
+        >
+          Start Level 2
+        </button>
+      </div>
+
+      <!-- Restart Run Summary Overlay -->
+      <div
+        id="summaryOverlay"
+        class="hidden absolute inset-0 rounded-2xl bg-slate-950/94 border border-indigo-500/40 flex flex-col items-center justify-center p-5 text-center gap-3"
+      >
+        <h2 class="text-lg font-extrabold text-white">Run Summary</h2>
+        <div class="w-full max-w-xs grid grid-cols-2 gap-2 text-left">
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5">
+            <div class="text-[11px] text-slate-400">High Score</div>
+            <div id="summaryHighScore" class="text-base font-bold text-amber-300 tabular-nums">0</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5">
+            <div class="text-[11px] text-slate-400">Score</div>
+            <div id="summaryScore" class="text-base font-bold text-white tabular-nums">0</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5">
+            <div class="text-[11px] text-slate-400">Total Fails</div>
+            <div id="summaryFails" class="text-base font-bold text-rose-400 tabular-nums">0</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5">
+            <div class="text-[11px] text-slate-400">Time Spent</div>
+            <div id="summaryTime" class="text-base font-bold text-indigo-300 tabular-nums">0s</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 mt-1">
+          <button
+            id="resumeRunBtn"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs transition-colors"
+          >
+            Resume
+          </button>
+          <button
+            id="confirmRestartBtn"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition-colors"
+          >
+            Start Lv. 1
+          </button>
+        </div>
+      </div>
+
+      <!-- Daily Challenge Complete Overlay -->
+      <div
+        id="dailyCompleteOverlay"
+        class="hidden absolute inset-0 rounded-2xl bg-slate-950/95 border border-emerald-500/40 flex flex-col items-center justify-between p-4 text-center gap-2.5 overflow-y-auto"
+      >
+        <div class="w-full flex items-center justify-between">
+          <div class="text-left">
+            <h2 class="text-base font-extrabold text-white">Daily Complete!</h2>
+            <p id="dailyModeLabel" class="text-[11px] text-slate-400">Invasion · Lv. 5</p>
+          </div>
+          <div class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-extrabold flex items-center gap-1">
+            <span>🔥</span>
+            <span id="dailyStreakVal">1</span>
+            <span class="font-semibold text-[11px]">Streak</span>
+          </div>
+        </div>
+
+        <div class="w-full grid grid-cols-2 gap-2 text-left">
+          <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2">
+            <div class="text-[11px] text-slate-400">Score</div>
+            <div id="dailyScoreVal" class="text-base font-bold text-emerald-400 tabular-nums">0</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2">
+            <div class="text-[11px] text-slate-400">Time Spent</div>
+            <div id="dailyTimeVal" class="text-base font-bold text-indigo-300 tabular-nums">0s</div>
+          </div>
+        </div>
+
+        <div class="w-full bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+          <div id="dailyCalMonth" class="text-xs font-bold text-slate-200 mb-1.5"></div>
+          <div class="grid grid-cols-7 gap-1 text-[10px] text-slate-500 font-semibold mb-1">
+            <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+          </div>
+          <div id="dailyCalGrid" class="grid grid-cols-7 gap-1 text-[11px]"></div>
+        </div>
+
+        <div class="w-full grid grid-cols-2 gap-2">
+          <button
+            id="dailyShareBtn"
+            type="button"
+            class="w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-colors"
+          >
+            Share Result
+          </button>
+          <button
+            id="dailyMainMenuBtn"
+            type="button"
+            class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition-colors"
+          >
+            Main Menu
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SETTINGS & PRIVACY MODAL -->
+  <div
+    id="settingsOverlay"
+    class="hidden fixed inset-0 z-40 bg-slate-950/90 flex items-center justify-center p-4"
+  >
+    <div class="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-5 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-extrabold text-white">Settings</h2>
+          <p class="text-xs text-slate-400">Saved automatically on-device</p>
+        </div>
+        <button
+          id="closeSettingsBtn"
+          type="button"
+          class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors"
+        >
+          Done
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Audio &amp; Feedback</span>
+        <div class="grid grid-cols-3 gap-2">
+          <button id="settingsMusicBtn" type="button" class="py-2.5 px-2 rounded-xl border text-xs font-semibold transition-colors"></button>
+          <button id="settingsSfxBtn" type="button" class="py-2.5 px-2 rounded-xl border text-xs font-semibold transition-colors"></button>
+          <button id="settingsHapticsBtn" type="button" class="py-2.5 px-2 rounded-xl border text-xs font-semibold transition-colors"></button>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Color &amp; Accessibility</span>
+        <div class="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl">
+          <button id="settingsRybBtn" type="button" class="py-2 px-3 rounded-lg text-xs font-semibold transition-colors">RYB (Red/Yellow/Blue)</button>
+          <button id="settingsRgbBtn" type="button" class="py-2 px-3 rounded-lg text-xs font-semibold transition-colors">RGB (Red/Green/Blue)</button>
+        </div>
+        <button
+          id="settingsColorblindBtn"
+          type="button"
+          class="w-full py-2.5 px-3.5 rounded-xl border text-xs font-semibold transition-colors flex items-center justify-between"
+        >
+          <span>Colorblind Symbols (All Modes)</span>
+          <span id="settingsColorblindBadge" class="text-[11px] font-bold">Off</span>
+        </button>
+      </div>
+
+      <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 space-y-2">
+        <div class="text-xs font-bold text-white">About &amp; Privacy</div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          ReGrid runs 100% offline. Game progress, daily streaks, and preferences are stored locally on your device via browser storage with zero analytics, tracking, or personal data collection.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACHIEVEMENT UNLOCK TOAST -->
+  <div
+    id="achievementToast"
+    class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 border border-amber-400/40 shadow-2xl flex items-center gap-2.5"
+  >
+    <span class="text-base">🏆</span>
+    <div>
+      <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Achievement Unlocked</div>
+      <div id="achievementToastTitle" class="text-xs font-bold text-white"></div>
+    </div>
+  </div>
+
+  <script defer src="app.js"></script>
+</body>
+</html>

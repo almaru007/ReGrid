@@ -1,0 +1,18 @@
+{
+  "name": "ReGrid — Primary Color Memory Game",
+  "short_name": "ReGrid",
+  "description": "Train your brain with six fast-paced primary color memory and reaction modes.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [
+    {
+      "src": "./assets/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

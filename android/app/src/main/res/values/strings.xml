@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ReGrid</string>
+    <string name="title_activity_main">ReGrid</string>
+    <string name="package_name">skywatcher.regrid</string>
+    <string name="custom_url_scheme">skywatcher.regrid</string>
+</resources>

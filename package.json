@@ -1,0 +1,32 @@
+{
+  "name": "regrid",
+  "version": "1.0.0",
+  "description": "ReGrid — Primary Color Memory Game (Web, Google Play Android, and Apple App Store iOS)",
+  "private": true,
+  "scripts": {
+    "dev": "python3 -m http.server 8080 -d www",
+    "assets:generate": "npx capacitor-assets generate",
+    "cap:add:android": "npx cap add android",
+    "cap:add:ios": "npx cap add ios",
+    "cap:sync": "npx cap sync",
+    "android:sync": "npx cap sync android",
+    "android:open": "npx cap open android",
+    "android:aab": "bash scripts/build-aab.sh",
+    "ios:sync": "npx cap sync ios",
+    "ios:open": "npx cap open ios",
+    "audio:optimize": "bash scripts/optimize-audio.sh"
+  },
+  "dependencies": {
+    "@capacitor/app": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/haptics": "^8.0.0",
+    "@capacitor/splash-screen": "^8.0.0",
+    "@capacitor/status-bar": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.0.0",
+    "@capacitor/ios": "^8.0.0"
+  }
+}

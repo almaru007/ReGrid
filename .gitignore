@@ -1,0 +1,19 @@
+.DS_Store
+node_modules/
+dist/
+
+# Capacitor generated native builds / intermediates
+android/.gradle/
+android/app/build/
+android/app/release/
+android/build/
+android/capacitor-cordova-android-plugins/
+ios/App/Pods/
+ios/App/build/
+ios/DerivedData/
+
+# NEVER commit Android release keystores or signing secrets
+*.jks
+*.keystore
+keystore.properties
+google-play-service-account.json
